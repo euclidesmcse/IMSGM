@@ -709,11 +709,11 @@ kubectl -n azure-shop delete pod netcheck --ignore-not-found
 
 - Existe endpoint `POST /api/ai/recommendations`.
 - Ele fica desabilitado enquanto `AI_ENABLED` não for `true`.
-- `src/ai/client.js` exige `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT` e **API key** (`AZURE_OPENAI_API_KEY`).
-- O código atual **não implementa autenticação por identidade gerenciada** para OpenAI.
+- `src/ai/client.js` exige `AZURE_OPENAI_ENDPOINT` e `AZURE_OPENAI_DEPLOYMENT` (`AI_MODE=azure-openai`).
+- Sem `AZURE_OPENAI_API_KEY`, o código autentica por **identidade** (`DefaultAzureCredential`): no AKS, Workload Identity com o ServiceAccount `azure-shop-ai` e papel `Cognitive Services OpenAI User` no recurso. Com a chave definida, usa `api-key`.
 - `infra/k8s/secretproviderclass.yaml` é apenas um modelo com placeholders; ele não configura identidade, Key Vault nem segredo automaticamente.
 
-Portanto, provisionar Foundry não significa que a aplicação já está integrada de forma segura. A integração só deve ocorrer quando o instrutor aprovar um mecanismo de segredo (por exemplo, Key Vault) e as alterações de código necessárias.
+Portanto, provisionar Foundry não significa que a aplicação já está integrada. A integração exige identidade federada, RBAC e ServiceAccount configurados — ou, se aprovado pelo instrutor, uma chave entregue por mecanismo seguro (por exemplo, Key Vault).
 
 **validação:** confirme provider, deployment `Succeeded`, identidade/RBAC e chamada sem dados sensíveis somente em ambiente aprovado.
 
@@ -738,11 +738,12 @@ Portanto, provisionar Foundry não significa que a aplicação já está integra
 
    `configmap.yaml` define `DB_PROVIDER=sqlserver`. `deployment.yaml` contém placeholders `ACR_NAME` e `IMAGE_TAG`; nunca aplique sem substituí-los.
 
-2. Crie namespace e ConfigMap:
+2. Crie namespace, ConfigMap e o ServiceAccount usado pela Workload Identity (o Deployment depende dele):
 
    ```bash
    kubectl apply -f infra/k8s/namespace.yaml
    kubectl apply -f infra/k8s/configmap.yaml
+   kubectl apply -f infra/k8s/serviceaccount.yaml
    ```
 
 3. Build remoto no ACR com tag imutável:

@@ -32,6 +32,11 @@ if (dbProvider === 'sqlserver') {
   }
 }
 
+const aiMode = process.env.AI_MODE || 'azure-openai';
+if (aiMode !== 'azure-openai') {
+  throw new Error('Configuração inválida: AI_MODE deve ser "azure-openai".');
+}
+
 module.exports = {
   port,
   environment: process.env.APP_ENV || 'development',
@@ -40,6 +45,7 @@ module.exports = {
   sql,
   aiEnabled: process.env.AI_ENABLED === 'true',
   ai: {
+    mode: aiMode,
     endpoint: process.env.AZURE_OPENAI_ENDPOINT,
     apiKey: process.env.AZURE_OPENAI_API_KEY,
     deployment: process.env.AZURE_OPENAI_DEPLOYMENT,

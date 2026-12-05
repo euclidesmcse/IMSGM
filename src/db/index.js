@@ -1,10 +1,8 @@
 const config = require('../config');
-const { createSqliteRepository } = require('./sqlite');
-const { createSqlServerRepository } = require('./sqlserver');
 
 async function createRepository() {
-  if (config.dbProvider === 'sqlserver') return createSqlServerRepository(config.sql);
-  return createSqliteRepository(config.sqlitePath);
+  if (config.dbProvider === 'sqlserver') return require('./sqlserver').createSqlServerRepository(config.sql);
+  return require('./sqlite').createSqliteRepository(config.sqlitePath);
 }
 
 module.exports = { createRepository };

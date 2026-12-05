@@ -40,3 +40,9 @@ Consulte também a [arquitetura de referência](docs/ARCHITECTURE.md).
 - **Configuração:** use App Settings com `APP_ENV=production`, `NODE_ENV=production`, `DB_PROVIDER=sqlserver`, `AZURE_SQL_AUTH=managedIdentity`, `AZURE_SQL_SERVER` e `AZURE_SQL_DATABASE`. Valores inválidos de `DB_PROVIDER`, `AZURE_SQL_AUTH` ou `PORT` interrompem a inicialização sem expor o valor recebido.
 - **Identidade e banco:** habilite a identidade gerenciada e conceda as permissões SQL necessárias, inclusive para os ajustes de esquema executados na inicialização. Prepare as tabelas-base antes do primeiro início.
 - **Dados:** trocar `DB_PROVIDER` não migra dados existentes. SQLite local não é adequado para persistência durável nem para scale-out.
+
+## Azure OpenAI
+
+- Habilite com `AI_ENABLED=true`, `AI_MODE=azure-openai`, `AZURE_OPENAI_ENDPOINT` e `AZURE_OPENAI_DEPLOYMENT`.
+- **Sem chave (recomendado):** sem `AZURE_OPENAI_API_KEY`, a aplicação obtém token do Entra ID com `DefaultAzureCredential`. No AKS, use o ServiceAccount `azure-shop-ai` (`infra/k8s/serviceaccount.yaml`) anotado com o client ID da identidade federada; a identidade precisa do papel `Cognitive Services OpenAI User` no recurso.
+- **Com chave:** se `AZURE_OPENAI_API_KEY` estiver definida, ela é usada. Forneça-a somente por mecanismo seguro (App Settings protegidas, Key Vault ou Secret), nunca em arquivo versionado.

@@ -16,8 +16,11 @@ spec:
     matchLabels: { app: azure-shop }
   template:
     metadata:
-      labels: { app: azure-shop }
+      labels:
+        app: azure-shop
+        azure.workload.identity/use: "true"
     spec:
+      serviceAccountName: azure-shop-ai
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

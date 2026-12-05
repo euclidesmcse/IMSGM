@@ -1,12 +1,31 @@
 const config = require('../config');
 
+const TOKEN_SCOPE = 'https://cognitiveservices.azure.com/.default';
+let defaultCredential;
+
 function isConfigured() {
-  const { endpoint, apiKey, deployment } = config.ai;
-  return Boolean(config.aiEnabled && endpoint && apiKey && deployment);
+  const { endpoint, deployment } = config.ai;
+  return Boolean(config.aiEnabled && endpoint && deployment);
 }
 
-async function recommend({ products, interest }) {
-  const { endpoint, apiKey, deployment, apiVersion } = config.ai;
+// Sem API key, usa DefaultAzureCredential (Workload Identity no AKS, identidade gerenciada no App Service).
+async function authHeaders(credential) {
+  if (config.ai.apiKey) return { 'api-key': config.ai.apiKey };
+  try {
+    if (!credential && !defaultCredential) {
+      const { DefaultAzureCredential } = require('@azure/identity');
+      defaultCredential = new DefaultAzureCredential();
+    }
+    const token = await (credential || defaultCredential).getToken(TOKEN_SCOPE);
+    if (!token?.token) throw new Error('Token vazio.');
+    return { Authorization: `Bearer ${token.token}` };
+  } catch (cause) {
+    throw Object.assign(new Error('Falha ao autenticar no Azure OpenAI com identidade gerenciada.', { cause }), { status: 502 });
+  }
+}
+
+async function recommend({ products, interest }, { credential } = {}) {
+  const { endpoint, deployment, apiVersion } = config.ai;
   const catalogo = products
     .map((p) => `- ${p.name} (R$ ${Number(p.price).toFixed(2)}): ${p.description}`)
     .join('\n');
@@ -21,13 +40,14 @@ async function recommend({ products, interest }) {
     `Interesse do cliente: ${interest && interest.trim() ? interest.trim() : 'não informado — sugira os destaques da loja'}.`;
 
   const url = `${endpoint.replace(/\/$/, '')}/openai/deployments/${deployment}/chat/completions?api-version=${apiVersion}`;
+  const auth = await authHeaders(credential);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'api-key': apiKey },
+      headers: { 'Content-Type': 'application/json', ...auth },
       body: JSON.stringify({
         messages: [
           { role: 'system', content: systemPrompt },
